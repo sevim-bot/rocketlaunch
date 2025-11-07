@@ -1,0 +1,692 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>🚀 Roket Fırlatma Oyunu</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            overflow: hidden;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            touch-action: none;
+        }
+        
+        #gameCanvas {
+            display: block;
+            width: 100%;
+            height: 100vh;
+        }
+        
+        /* UI Overlay */
+        #ui {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+        }
+        
+        /* Başlangıç Ekranı */
+        #startScreen {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: rgba(0, 0, 0, 0.85);
+            padding: 40px;
+            border-radius: 20px;
+            text-align: center;
+            pointer-events: all;
+            max-width: 90%;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5);
+        }
+        
+        #startScreen h1 {
+            color: #fff;
+            font-size: 2.5em;
+            margin-bottom: 20px;
+            text-shadow: 0 0 20px rgba(255, 100, 100, 0.5);
+        }
+        
+        #startScreen input {
+            width: 100%;
+            padding: 15px;
+            font-size: 1.2em;
+            border: none;
+            border-radius: 10px;
+            margin-bottom: 20px;
+            text-align: center;
+        }
+        
+        #startScreen button {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            padding: 15px 40px;
+            font-size: 1.3em;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: transform 0.2s;
+        }
+        
+        #startScreen button:hover {
+            transform: scale(1.05);
+        }
+        
+        /* Oyun Kontrolü */
+        #gameControls {
+            display: none;
+            position: absolute;
+            bottom: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            pointer-events: all;
+            text-align: center;
+        }
+        
+        #launchButton {
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+            color: white;
+            border: none;
+            padding: 20px 50px;
+            font-size: 1.5em;
+            border-radius: 15px;
+            cursor: pointer;
+            box-shadow: 0 10px 30px rgba(245, 87, 108, 0.4);
+            transition: all 0.3s;
+        }
+        
+        #launchButton:active {
+            transform: scale(0.95);
+        }
+        
+        /* Güç Göstergesi */
+        #powerMeter {
+            display: none;
+            position: absolute;
+            bottom: 100px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 300px;
+            max-width: 80%;
+        }
+        
+        #powerBar {
+            width: 100%;
+            height: 30px;
+            background: rgba(255, 255, 255, 0.2);
+            border-radius: 15px;
+            overflow: hidden;
+            border: 3px solid white;
+        }
+        
+        #powerFill {
+            height: 100%;
+            background: linear-gradient(90deg, #4ade80 0%, #f59e0b 50%, #ef4444 100%);
+            width: 0%;
+            transition: width 0.1s;
+        }
+        
+        /* Bilgi Paneli */
+        #infoPanel {
+            display: none;
+            position: absolute;
+            top: 20px;
+            left: 20px;
+            background: rgba(0, 0, 0, 0.7);
+            padding: 20px;
+            border-radius: 10px;
+            color: white;
+            font-size: 1.2em;
+        }
+        
+        /* Sonuç Ekranı */
+        #resultScreen {
+            display: none;
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: rgba(0, 0, 0, 0.95);
+            padding: 40px;
+            border-radius: 20px;
+            text-align: center;
+            pointer-events: all;
+            max-width: 90%;
+            max-height: 90vh;
+            overflow-y: auto;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5);
+        }
+        
+        #resultScreen h2 {
+            color: #fff;
+            font-size: 2em;
+            margin-bottom: 20px;
+        }
+        
+        #resultScreen.success h2 {
+            color: #4ade80;
+            text-shadow: 0 0 20px rgba(74, 222, 128, 0.5);
+        }
+        
+        #resultScreen.fail h2 {
+            color: #ef4444;
+            text-shadow: 0 0 20px rgba(239, 68, 68, 0.5);
+        }
+        
+        #resultText {
+            color: #ccc;
+            font-size: 1.2em;
+            margin-bottom: 30px;
+        }
+        
+        #scoreboard {
+            background: rgba(255, 255, 255, 0.1);
+            padding: 20px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+            max-height: 300px;
+            overflow-y: auto;
+        }
+        
+        #scoreboard h3 {
+            color: #fbbf24;
+            margin-bottom: 15px;
+        }
+        
+        .score-item {
+            padding: 10px;
+            margin: 5px 0;
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 5px;
+            display: flex;
+            justify-content: space-between;
+            color: white;
+        }
+        
+        .score-item.highlight {
+            background: rgba(102, 126, 234, 0.3);
+            border: 2px solid #667eea;
+        }
+        
+        .score-rank {
+            color: #fbbf24;
+            font-weight: bold;
+        }
+        
+        #restartButton {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            padding: 15px 40px;
+            font-size: 1.3em;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: transform 0.2s;
+        }
+        
+        #restartButton:hover {
+            transform: scale(1.05);
+        }
+
+        /* Mobil Uyumluluk */
+        @media (max-width: 768px) {
+            #startScreen h1 {
+                font-size: 1.8em;
+            }
+            
+            #startScreen {
+                padding: 30px 20px;
+            }
+            
+            #launchButton {
+                padding: 15px 35px;
+                font-size: 1.2em;
+            }
+        }
+    </style>
+</head>
+<body>
+    <canvas id="gameCanvas"></canvas>
+    
+    <div id="ui">
+        <!-- Başlangıç Ekranı -->
+        <div id="startScreen">
+            <h1>🚀 ROKET FIRLAT!</h1>
+            <p style="color: #ccc; margin-bottom: 20px;">Roketi yörüngeye oturt ve en hızlı pilot ol!</p>
+            <input type="text" id="playerName" placeholder="İsmini gir" maxlength="20">
+            <br>
+            <button id="startButton">BAŞLA!</button>
+        </div>
+        
+        <!-- Oyun Kontrolleri -->
+        <div id="gameControls">
+            <button id="launchButton">BASILI TUT ve FIRLAT! 🚀</button>
+        </div>
+        
+        <!-- Güç Göstergesi -->
+        <div id="powerMeter">
+            <div id="powerBar">
+                <div id="powerFill"></div>
+            </div>
+        </div>
+        
+        <!-- Bilgi Paneli -->
+        <div id="infoPanel">
+            <div>⏱️ Süre: <span id="timeDisplay">0.0s</span></div>
+            <div>📏 Yükseklik: <span id="altitudeDisplay">0m</span></div>
+            <div>🚀 Hız: <span id="speedDisplay">0 m/s</span></div>
+        </div>
+        
+        <!-- Sonuç Ekranı -->
+        <div id="resultScreen">
+            <h2 id="resultTitle"></h2>
+            <p id="resultText"></p>
+            <div id="scoreboard">
+                <h3>🏆 EN İYİ SKORLAR</h3>
+                <div id="scoreList"></div>
+            </div>
+            <button id="restartButton">YENİDEN OYNA</button>
+        </div>
+    </div>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script>
+        // Oyun Değişkenleri
+        let scene, camera, renderer;
+        let rocket, rocketBody, rocketCone, flames;
+        let ground;
+        let gameState = 'start'; // start, aiming, flying, finished
+        let playerName = '';
+        let startTime = 0;
+        let gameTime = 0;
+        let isCharging = false;
+        let launchPower = 0;
+        let velocity = new THREE.Vector3(0, 0, 0);
+        let rocketRotation = 0;
+        
+        // Fizik Sabitleri
+        const GRAVITY = -9.8;
+        const MAX_LAUNCH_POWER = 100;
+        const ORBIT_ALTITUDE = 150; // Yörünge yüksekliği
+        const ORBIT_SPEED = 15; // Minimum yatay hız
+        const GROUND_LEVEL = 0;
+        
+        // UI Elementleri
+        const startScreen = document.getElementById('startScreen');
+        const gameControls = document.getElementById('gameControls');
+        const powerMeter = document.getElementById('powerMeter');
+        const powerFill = document.getElementById('powerFill');
+        const infoPanel = document.getElementById('infoPanel');
+        const resultScreen = document.getElementById('resultScreen');
+        const playerNameInput = document.getElementById('playerName');
+        const startButton = document.getElementById('startButton');
+        const launchButton = document.getElementById('launchButton');
+        const restartButton = document.getElementById('restartButton');
+        
+        // Three.js Başlatma
+        function initThree() {
+            const canvas = document.getElementById('gameCanvas');
+            
+            // Sahne
+            scene = new THREE.Scene();
+            scene.background = new THREE.Color(0x87CEEB); // Gökyüzü mavisi
+            
+            // Kamera
+            camera = new THREE.PerspectiveCamera(
+                75,
+                window.innerWidth / window.innerHeight,
+                0.1,
+                1000
+            );
+            camera.position.set(0, 30, 80);
+            camera.lookAt(0, 20, 0);
+            
+            // Renderer
+            renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+            renderer.setSize(window.innerWidth, window.innerHeight);
+            renderer.shadowMap.enabled = true;
+            
+            // Işıklar
+            const ambientLight = new THREE.AmbientLight(0xffffff, 0.6);
+            scene.add(ambientLight);
+            
+            const directionalLight = new THREE.DirectionalLight(0xffffff, 0.8);
+            directionalLight.position.set(50, 100, 50);
+            directionalLight.castShadow = true;
+            scene.add(directionalLight);
+            
+            // Zemin
+            const groundGeometry = new THREE.PlaneGeometry(500, 500);
+            const groundMaterial = new THREE.MeshLambertMaterial({ 
+                color: 0x228B22,
+                side: THREE.DoubleSide
+            });
+            ground = new THREE.Mesh(groundGeometry, groundMaterial);
+            ground.rotation.x = -Math.PI / 2;
+            ground.position.y = GROUND_LEVEL;
+            ground.receiveShadow = true;
+            scene.add(ground);
+            
+            // Grid yardımcı (yükseklik referansı)
+            const gridHelper = new THREE.GridHelper(500, 50, 0xffffff, 0xffffff);
+            gridHelper.material.opacity = 0.2;
+            gridHelper.material.transparent = true;
+            scene.add(gridHelper);
+            
+            // Roket Oluşturma
+            createRocket();
+            
+            // Pencere Yeniden Boyutlandırma
+            window.addEventListener('resize', onWindowResize);
+        }
+        
+        // Roket Modeli
+        function createRocket() {
+            rocket = new THREE.Group();
+            
+            // Roket Gövdesi
+            const bodyGeometry = new THREE.CylinderGeometry(2, 2, 15, 16);
+            const bodyMaterial = new THREE.MeshPhongMaterial({ 
+                color: 0xFF4444,
+                shininess: 100
+            });
+            rocketBody = new THREE.Mesh(bodyGeometry, bodyMaterial);
+            rocketBody.castShadow = true;
+            rocket.add(rocketBody);
+            
+            // Roket Burnu (Koni)
+            const coneGeometry = new THREE.ConeGeometry(2, 5, 16);
+            const coneMaterial = new THREE.MeshPhongMaterial({ 
+                color: 0xFFFFFF,
+                shininess: 100
+            });
+            rocketCone = new THREE.Mesh(coneGeometry, coneMaterial);
+            rocketCone.position.y = 10;
+            rocketCone.castShadow = true;
+            rocket.add(rocketCone);
+            
+            // Kanatlar
+            const wingGeometry = new THREE.BoxGeometry(0.5, 4, 6);
+            const wingMaterial = new THREE.MeshPhongMaterial({ 
+                color: 0x4444FF
+            });
+            
+            for (let i = 0; i < 3; i++) {
+                const wing = new THREE.Mesh(wingGeometry, wingMaterial);
+                const angle = (i * 120) * Math.PI / 180;
+                wing.position.x = Math.cos(angle) * 2;
+                wing.position.z = Math.sin(angle) * 2;
+                wing.position.y = -5;
+                wing.rotation.y = angle;
+                wing.castShadow = true;
+                rocket.add(wing);
+            }
+            
+            // Alev Efekti
+            const flameGeometry = new THREE.ConeGeometry(1.5, 6, 8);
+            const flameMaterial = new THREE.MeshBasicMaterial({ 
+                color: 0xFF6600,
+                transparent: true,
+                opacity: 0.8
+            });
+            flames = new THREE.Mesh(flameGeometry, flameMaterial);
+            flames.position.y = -10;
+            flames.visible = false;
+            rocket.add(flames);
+            
+            // Başlangıç Pozisyonu
+            rocket.position.set(0, 8, 0);
+            scene.add(rocket);
+        }
+        
+        // Pencere Yeniden Boyutlandırma
+        function onWindowResize() {
+            camera.aspect = window.innerWidth / window.innerHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(window.innerWidth, window.innerHeight);
+        }
+        
+        // Oyun Başlatma
+        startButton.addEventListener('click', () => {
+            playerName = playerNameInput.value.trim() || 'Astronot';
+            startScreen.style.display = 'none';
+            gameControls.style.display = 'block';
+            infoPanel.style.display = 'block';
+            gameState = 'aiming';
+        });
+        
+        // Fırlatma Kontrolü - Mouse/Touch Down
+        launchButton.addEventListener('mousedown', startCharging);
+        launchButton.addEventListener('touchstart', (e) => {
+            e.preventDefault();
+            startCharging();
+        });
+        
+        // Fırlatma Kontrolü - Mouse/Touch Up
+        launchButton.addEventListener('mouseup', launchRocket);
+        launchButton.addEventListener('touchend', (e) => {
+            e.preventDefault();
+            launchRocket();
+        });
+        
+        // Güç Toplama Başlangıcı
+        function startCharging() {
+            if (gameState !== 'aiming') return;
+            isCharging = true;
+            launchPower = 0;
+            powerMeter.style.display = 'block';
+        }
+        
+        // Roket Fırlatma
+        function launchRocket() {
+            if (!isCharging || gameState !== 'aiming') return;
+            
+            isCharging = false;
+            gameState = 'flying';
+            powerMeter.style.display = 'none';
+            gameControls.style.display = 'none';
+            
+            // Başlangıç hızı (güce ve açıya göre)
+            const angle = 70 * Math.PI / 180; // 70 derece açı
+            const power = launchPower / 100 * 50; // Maksimum 50 m/s
+            
+            velocity.x = Math.cos(angle) * power;
+            velocity.y = Math.sin(angle) * power;
+            velocity.z = 0;
+            
+            flames.visible = true;
+            startTime = Date.now();
+        }
+        
+        // Yeniden Başlatma
+        restartButton.addEventListener('click', () => {
+            resetGame();
+        });
+        
+        // Oyunu Sıfırlama
+        function resetGame() {
+            gameState = 'aiming';
+            rocket.position.set(0, 8, 0);
+            rocket.rotation.set(0, 0, 0);
+            velocity.set(0, 0, 0);
+            launchPower = 0;
+            rocketRotation = 0;
+            flames.visible = false;
+            
+            resultScreen.style.display = 'none';
+            gameControls.style.display = 'block';
+            infoPanel.style.display = 'block';
+        }
+        
+        // Skor Kaydetme (localStorage)
+        function saveScore(time) {
+            let scores = JSON.parse(localStorage.getItem('rocketScores') || '[]');
+            scores.push({
+                name: playerName,
+                time: time
+            });
+            
+            // Süreye göre sıralama (en kısa süre en üstte)
+            scores.sort((a, b) => a.time - b.time);
+            
+            // En iyi 10'u tut
+            scores = scores.slice(0, 10);
+            
+            localStorage.setItem('rocketScores', JSON.stringify(scores));
+            return scores;
+        }
+        
+        // Skor Tablosunu Gösterme
+        function showScoreboard(currentTime) {
+            const scores = saveScore(currentTime);
+            const scoreList = document.getElementById('scoreList');
+            scoreList.innerHTML = '';
+            
+            scores.forEach((score, index) => {
+                const item = document.createElement('div');
+                item.className = 'score-item';
+                
+                // Mevcut oyuncunun skoru vurgulanır
+                if (score.name === playerName && Math.abs(score.time - currentTime) < 0.01) {
+                    item.classList.add('highlight');
+                }
+                
+                item.innerHTML = `
+                    <span><span class="score-rank">${index + 1}.</span> ${score.name}</span>
+                    <span>${score.time.toFixed(2)}s</span>
+                `;
+                scoreList.appendChild(item);
+            });
+        }
+        
+        // Oyun Bitişi
+        function endGame(success) {
+            gameState = 'finished';
+            flames.visible = false;
+            infoPanel.style.display = 'none';
+            
+            const finalTime = gameTime;
+            
+            resultScreen.style.display = 'block';
+            resultScreen.className = success ? 'success' : 'fail';
+            
+            const resultTitle = document.getElementById('resultTitle');
+            const resultText = document.getElementById('resultText');
+            
+            if (success) {
+                resultTitle.textContent = '🎉 TEBRİKLER!';
+                resultText.textContent = `${playerName}, roketi ${finalTime.toFixed(2)} saniyede yörüngeye oturdun!`;
+                
+                // Ses efekti (basit beep)
+                playSound(800, 0.2);
+                setTimeout(() => playSound(1000, 0.2), 150);
+                
+                showScoreboard(finalTime);
+            } else {
+                resultTitle.textContent = '💥 GÖREV BAŞARISIZ!';
+                resultText.textContent = 'Roket yere çakıldı. Tekrar dene!';
+                
+                // Çarpma sesi
+                playSound(200, 0.3);
+                
+                // Sadece başarılı olunca skor kaydedilir
+                document.getElementById('scoreboard').style.display = 'none';
+            }
+        }
+        
+        // Basit Ses Efekti
+        function playSound(frequency, duration) {
+            const audioContext = new (window.AudioContext || window.webkitAudioContext)();
+            const oscillator = audioContext.createOscillator();
+            const gainNode = audioContext.createGain();
+            
+            oscillator.connect(gainNode);
+            gainNode.connect(audioContext.destination);
+            
+            oscillator.frequency.value = frequency;
+            oscillator.type = 'sine';
+            
+            gainNode.gain.setValueAtTime(0.3, audioContext.currentTime);
+            gainNode.gain.exponentialRampToValueAtTime(0.01, audioContext.currentTime + duration);
+            
+            oscillator.start(audioContext.currentTime);
+            oscillator.stop(audioContext.currentTime + duration);
+        }
+        
+        // Oyun Döngüsü
+        function animate() {
+            requestAnimationFrame(animate);
+            
+            // Güç Toplama Animasyonu
+            if (isCharging && gameState === 'aiming') {
+                launchPower += 2;
+                if (launchPower > MAX_LAUNCH_POWER) launchPower = 0;
+                powerFill.style.width = launchPower + '%';
+            }
+            
+            // Roket Fiziği
+            if (gameState === 'flying') {
+                const deltaTime = 0.016; // ~60 FPS
+                
+                // Süre hesaplama
+                gameTime = (Date.now() - startTime) / 1000;
+                document.getElementById('timeDisplay').textContent = gameTime.toFixed(1) + 's';
+                
+                // Yerçekimi
+                velocity.y += GRAVITY * deltaTime;
+                
+                // Pozisyon güncelleme
+                rocket.position.add(velocity.clone().multiplyScalar(deltaTime));
+                
+                // Roket rotasyonu (hız yönüne göre)
+                const angle = Math.atan2(velocity.y, velocity.x);
+                rocket.rotation.z = angle - Math.PI / 2;
+                
+                // Alev animasyonu
+                if (flames.visible) {
+                    flames.scale.y = 1 + Math.random() * 0.3;
+                    flames.material.opacity = 0.6 + Math.random() * 0.2;
+                }
+                
+                // UI Güncellemeleri
+                document.getElementById('altitudeDisplay').textContent = Math.max(0, Math.round(rocket.position.y)) + 'm';
+                const speed = velocity.length();
+                document.getElementById('speedDisplay').textContent = speed.toFixed(1) + ' m/s';
+                
+                // Yörünge Kontrolü
+                const altitude = rocket.position.y;
+                const horizontalSpeed = Math.sqrt(velocity.x * velocity.x + velocity.z * velocity.z);
+                
+                if (altitude >= ORBIT_ALTITUDE && horizontalSpeed >= ORBIT_SPEED && velocity.y >= -2) {
+                    endGame(true);
+                }
+                
+                // Yere Çarpma Kontrolü
+                if (rocket.position.y <= GROUND_LEVEL + 2) {
+                    rocket.position.y = GROUND_LEVEL + 2;
+                    endGame(false);
+                }
+                
+                // Kamera Takibi (yumuşak)
+                camera.position.y += (rocket.position.y + 30 - camera.position.y) * 0.05;
+                camera.lookAt(rocket.position);
+            }
+            
+            renderer.render(scene, camera);
+        }
+        
+        // Başlatma
+        initThree();
+        animate();
+    </script>
+</body>
+</html>
